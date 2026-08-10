@@ -239,7 +239,7 @@
           <a class="nav-btn naver" target="_blank" rel="noopener" href="https://naver.me/F1a6mpr4"><span class="icon">N</span>네이버지도</a>
         </div>
         <a class="link" target="_blank" rel="noopener" href="https://naver.me/F1a6mpr4">네이버지도 원본 링크 열기</a>
-        <div class="note" style="margin-top:10px">카카오내비·티맵은 모바일에서 클릭 시 길찾기 화면으로 연결됩니다.</div>
+        <div class="note" style="margin-top:10px">카카오내비·티맵은 모바일에서 클릭 시 길찾기 화면으로 연결됩니다. 카카오는 현재 위치 권한 허용 시 바로 경로 안내가 시작됩니다.</div>
       </div>
     </section>
 
@@ -254,12 +254,12 @@
       <div class="card-body">
         <h2 class="section-title">길찾기</h2>
         <div class="nav-grid">
-          <a class="nav-btn kakao" href="#" data-route="kakao" data-lat="35.8670" data-lng="128.5968" data-name="대구 중구 삼덕동1가 55-4" data-fallback="https://map.kakao.com/link/to/대구 중구 삼덕동1가 55-4,35.8670,128.5968"><span class="icon">K</span>카카오내비</a>
+          <a class="nav-btn kakao" href="#" data-route="kakao" data-lat="35.8670" data-lng="128.5968" data-name="대구 중구 삼덕동1가 55-4" data-fallback="https://map.kakao.com/link/search/대구%20중구%20삼덕동1가%2055-4"><span class="icon">K</span>카카오내비</a>
           <a class="nav-btn tmap" href="#" data-route="tmap" data-lat="35.8670" data-lng="128.5968" data-name="대구 중구 삼덕동1가 55-4" data-fallback="https://naver.me/5huekexj"><span class="icon">T</span>티맵</a>
           <a class="nav-btn naver" target="_blank" rel="noopener" href="https://naver.me/5huekexj"><span class="icon">N</span>네이버지도</a>
         </div>
         <a class="link" target="_blank" rel="noopener" href="https://naver.me/5huekexj">네이버지도 원본 링크 열기</a>
-        <div class="note" style="margin-top:10px">카카오내비·티맵은 모바일에서 클릭 시 길찾기 화면으로 연결됩니다.</div>
+        <div class="note" style="margin-top:10px">카카오내비·티맵은 모바일에서 클릭 시 길찾기 화면으로 연결됩니다. 카카오는 현재 위치 권한 허용 시 바로 경로 안내가 시작됩니다.</div>
       </div>
     </section>
 
@@ -295,20 +295,42 @@
       const name = btn.dataset.name;
       const fallback = btn.dataset.fallback;
       let appUrl = '';
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const openFallback = () => window.open(fallback, '_blank', 'noopener');
       if (type === 'kakao') {
-        appUrl = `kakaomap://route?ep=${lat},${lng}&by=CAR`;
+        const openKakao = (spLat, spLng) => {
+          const routeUrl = `kakaomap://route?sp=${spLat},${spLng}&ep=${lat},${lng}&by=car`;
+          const start = Date.now();
+          window.location.href = routeUrl;
+          setTimeout(() => {
+            if (Date.now() - start < 1800) openFallback();
+          }, 1200);
+        };
+        if (!isMobile) {
+          openFallback();
+          return;
+        }
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => openKakao(pos.coords.latitude, pos.coords.longitude),
+            () => openFallback(),
+            {enableHighAccuracy:true, timeout:5000, maximumAge:0}
+          );
+        } else {
+          openFallback();
+        }
+        return;
       } else if (type === 'tmap') {
         appUrl = `tmap://route?rGoName=${encodeURIComponent(name)}&rGoX=${lng}&rGoY=${lat}`;
       }
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (isMobile) {
         const start = Date.now();
         window.location.href = appUrl;
         setTimeout(() => {
-          if (Date.now() - start < 1800) window.open(fallback, '_blank', 'noopener');
+          if (Date.now() - start < 1800) openFallback();
         }, 1200);
       } else {
-        window.open(fallback, '_blank', 'noopener');
+        openFallback();
       }
     });
   });
